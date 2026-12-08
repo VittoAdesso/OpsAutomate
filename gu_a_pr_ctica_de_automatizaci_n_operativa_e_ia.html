@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpsAutomate — Guía Práctica de Automatización Operativa e IA</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234F46E5'/%3E%3Cpath d='M36 10L16 36h15l-3 18 20-26H33l3-18z' fill='%23FBBF24' stroke='%23FFFFFF' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#EEF2FF',
+                            100: '#E0E7FF',
+                            500: '#6366F1',
+                            600: '#4F46E5',
+                            700: '#4338CA',
+                            900: '#1E1B4B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script>
+        // Aplicar tema guardado o preferencia del sistema antes de pintar para evitar parpadeos
+        (function () {
+            try {
+                const savedTheme = localStorage.getItem('opsautomate-theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        body {
+            overflow-x: hidden;
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass-nav {
+            background: rgba(15, 23, 42, 0.88);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-ring 2.5s infinite ease-in-out;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-brand-100 selection:text-brand-900 dark:selection:bg-brand-900 dark:selection:text-brand-100 transition-colors duration-300 pb-20">
+
+    <!-- Notificación Toast flotante -->
+    <div id="toast" class="fixed bottom-20 right-4 sm:right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toast-message">Acción completada</span>
+        </div>
+    </div>
+
+    <!-- Barra Flotante Inferior de Navegación entre Secciones hasta Inicio -->
+    <div id="section-pager" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-xl">
+        <div class="glass-nav border border-slate-200/90 dark:border-slate-700/90 shadow-xl rounded-2xl px-2.5 py-2 flex items-center justify-between gap-1.5 sm:gap-2">
+            <button onclick="navigateSection(-1)" id="btn-prev-section" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1 shrink-0">
+                <span>←</span>
+                <span class="hidden sm:inline">Anterior</span>
+            </button>
+
+            <div class="text-center px-2 truncate">
+                <span id="current-section-indicator" class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate block">Inicio • Guía Operativa</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="navigateSection(1)" id="btn-next-section" class="px-3 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1">
+                    <span class="hidden sm:inline">Siguiente</span>
+                    <span>→</span>
+                </button>
+                <a href="#inicio" title="Volver al Inicio" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white transition flex items-center gap-1">
+                    <span>↑</span>
+                    <span>Inicio</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Navegación Fija -->
+    <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <a href="#inicio" class="flex items-center gap-2.5 shrink-0 group">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 group-hover:bg-brand-700 text-white flex items-center justify-center font-display font-bold text-lg shadow-sm transition">
+                    ⚡
+                </div>
+                <div>
+                    <span class="font-display font-bold text-slate-900 dark:text-white tracking-tight text-base sm:text-lg block leading-none">OpsAutomate</span>
+                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:block">De Operación Manual a Escala con IA</span>
+                </div>
+            </a>
+
+            <nav id="top-nav" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
+                <a href="#inicio" data-nav="inicio" class="nav-pill px-3 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-100 font-semibold whitespace-nowrap transition">Inicio</a>
+                <a href="#mentalidad" data-nav="mentalidad" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">1. El Bot Literal</a>
+                <a href="#elefante" data-nav="elefante" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">2. Trocear</a>
+                <a href="#pad-express" data-nav="pad-express" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">3. PAD Express</a>
+                <a href="#control-negocio" data-nav="control-negocio" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">4. Excel + IA</a>
+                <a href="#agentes-ia" data-nav="agentes-ia" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">5. Agentes y Costes</a>
+                <a href="#licencias" data-nav="licencias" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">6. Licencias</a>
+                <a href="#caso-ia" data-nav="caso-ia" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">7. Portales + IA</a>
+                <a href="#plan-accion" data-nav="plan-accion" class="nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition">8. Plan</a>
+            </nav>
+
+            <button onclick="toggleTheme()" id="theme-toggle" aria-label="Cambiar modo claro u oscuro" class="shrink-0 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                <span id="theme-icon">🌙</span>
+                <span id="theme-label" class="hidden md:inline">Oscuro</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section id="inicio" class="scroll-mt-20 relative pt-12 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-6 bg-gradient-to-b from-white via-slate-50 to-slate-50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/70 dark:border-slate-800 transition-colors">
+        <div class="max-w-4xl mx-auto text-center">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 dark:bg-brand-900/50 border border-brand-200/70 dark:border-brand-700/60 text-brand-700 dark:text-indigo-300 text-xs font-semibold mb-6">
+                <span>🎯 Guía Ejecutiva y Práctica</span>
+                <span class="text-brand-300 dark:text-brand-600">•</span>
+                <span>Cero Código Complejo</span>
+            </div>
+            
+            <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-[54px] text-slate-900 dark:text-white tracking-tight leading-[1.12] mb-6">
+                Tú ya dominas tu negocio.<br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-500 dark:from-indigo-400 dark:to-sky-400">Ahora aprende a clonar tus manos.</span>
+            </h1>
+            
+            <p class="text-base sm:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed mb-9">
+                No necesitas ser informático para automatizar. De hecho, <strong>quien mejor automatiza es quien conoce la operación al dedillo</strong>. Aquí tienes el mapa exacto para trocear tus tareas, montar tu primer robot en Windows y meterle Inteligencia Artificial para que tome decisiones.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                <a href="#mentalidad" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm sm:text-base shadow-lg shadow-brand-600/20 transition flex items-center justify-center gap-2">
+                    <span>Empezar por la base (2 min)</span>
+                    <span>↓</span>
+                </a>
+                <a href="#caso-ia" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2">
+                    <span>🤖 Ver ejemplo real: Portal + IA</span>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-14 text-left">
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="text-2xl mb-2">🧠</div>
+                    <h3 class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base">Tu ventaja injusta</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Sabes dónde están las excepciones y los cuellos de botella. Un programador externo tarda meses en entender lo que tú ves en 5 minutos.</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="text-2xl mb-2">🐘</div>
+                    <h3 class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base">A pedacitos pequeños</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Nadie automatiza "un departamento" de golpe. Se automatizan micro-pasos repetitivos que te roban 2 horas cada mañana.</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="text-2xl mb-2">🚀</div>
+                    <h3 class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base">Manos + Cerebro IA</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Power Automate hace los clics (las manos) y la IA lee documentos y decide qué camino tomar (el criterio).</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-20 sm:space-y-28">
+
+        <!-- =====================================================================
+             MÓDULO 01: QUÉ ES UNA AUTOMATIZACIÓN Y POR QUÉ SE PARAN LOS BOTS
+             ===================================================================== -->
+        <section id="mentalidad" class="scroll-mt-24">
+            <div class="flex items-center gap-2 text-brand-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider mb-2">
+                <span>Módulo 01</span>
+                <span>•</span>
+                <span>La Regla de Oro</span>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight mb-4">
+                ¿Qué es realmente un Bot y por qué se queda "tonto" si algo cambia?
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+                Olvida las películas de ciencia ficción. En operaciones, automatizar (RPA) es simplemente <strong>grabar tus clics y pulsaciones de teclado</strong> para que un programa los repita por ti a velocidad de vértigo y sin equivocarse al copiar un número.
+            </p>
+
+            <div class="bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-6 sm:p-8 mb-8">
+                <div class="flex flex-col sm:flex-row gap-5 items-start">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center text-2xl shrink-0">
+                        🤖
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white mb-2">
+                            El síndrome del "Becario Súper Rápido pero Literal"
+                        </h3>
+                        <p class="text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-3">
+                            Imagina que contratas a alguien capaz de teclear 1.000 palabras por minuto, pero con una condición: <strong>carece por completo de sentido común</strong>.
+                        </p>
+                        <p class="text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Si tú estás descargando facturas de un portal y de repente sale un cartelito que dice <em>"Hemos actualizado nuestras cookies, pulse Aceptar"</em>, tú ni lo piensas: haces clic en Aceptar y sigues. <strong>El bot tradicional NO sabe qué es ese cartel.</strong> Como su lista de instrucciones dice <em>"Paso 3: Hacer clic en Descargar"</em> y ese botón está tapado, el bot se bloquea y se para en seco.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIMULADOR INTERACTIVO -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="bg-slate-900 dark:bg-slate-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                        <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                        <span class="font-mono text-xs sm:text-sm text-slate-300 ml-2">Simulador: Descarga de Pedidos en Portal Web</span>
+                    </div>
+                    <span id="sim-badge" class="px-2.5 py-1 rounded-md text-xs font-mono bg-slate-800 text-slate-300">Estado: Listo</span>
+                </div>
+
+                <div class="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-6 space-y-2.5">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Instrucciones grabadas en el Bot:</p>
+                        
+                        <div id="sim-step-1" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between text-sm transition-all">
+                            <span>1. Abrir portal de proveedor</span>
+                            <span class="step-status text-xs font-mono text-slate-400">Pendiente</span>
+                        </div>
+                        <div id="sim-step-2" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between text-sm transition-all">
+                            <span>2. Escribir usuario y contraseña</span>
+                            <span class="step-status text-xs font-mono text-slate-400">Pendiente</span>
+                        </div>
+                        <div id="sim-step-3" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between text-sm transition-all">
+                            <span>3. Clic en botón "Exportar Excel"</span>
+                            <span class="step-status text-xs font-mono text-slate-400">Pendiente</span>
+                        </div>
+                        <div id="sim-step-4" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between text-sm transition-all">
+                            <span>4. Guardar archivo en carpeta Compartida</span>
+                            <span class="step-status text-xs font-mono text-slate-400">Pendiente</span>
+                        </div>
+
+                        <div class="pt-4 flex flex-wrap gap-2.5">
+                            <button onclick="runBotSim(false)" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                                ▶ Ejecutar Bot Básico (Sin prever fallos)
+                            </button>
+                            <button onclick="runBotSim(true)" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                                🛡️ Ejecutar con Regla Operativa ("Si sale aviso, ciérralo")
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-6">
+                        <div class="rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/90 p-4 min-h-[240px] flex flex-col justify-between relative overflow-hidden">
+                            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2 mb-3">
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">🌐 portal-proveedores.com/pedidos</span>
+                                <span class="text-[11px] bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">Sesión Activa</span>
+                            </div>
+
+                            <div id="sim-screen" class="my-auto text-center py-4">
+                                <div class="text-3xl mb-2">🖥️</div>
+                                <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Pulsa uno de los botones de la izquierda para ver cómo reacciona el bot ante un imprevisto real.</p>
+                            </div>
+
+                            <div id="sim-explanation" class="mt-3 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                                <strong>Clave de Operaciones:</strong> Un buen diseño no asume que todo saldrá perfecto; prevé los 2 o 3 avisos típicos de la web.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 02: CÓMO COMERSE EL ELEFANTE A PEDACITOS
+             ===================================================================== -->
+        <section id="elefante" class="scroll-mt-24">
+            <div class="flex items-center gap-2 text-brand-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider mb-2">
+                <span>Módulo 02</span>
+                <span>•</span>
+                <span>Metodología Antes de Tocar Software</span>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight mb-4">
+                Cómo comerse el elefante a pedacitos
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+                El mayor error al empezar es decir: <em>"Quiero automatizar la gestión de compras"</em>. Eso es un elefante entero y te vas a atragantar. Antes de abrir ningún programa, saca papel y boli (o un Excel) y aplica la <strong>Regla de los 4 Ingredientes</strong>.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-bold text-xs mb-3">1. EL DISPARADOR</span>
+                    <h3 class="font-display font-bold text-slate-900 dark:text-white text-base mb-1">¿Cuándo empieza?</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Ej: "Cada día a las 9:00 AM", "Cuando llega un correo con asunto Factura" o "Cuando yo pulso Play".</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="inline-block px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 font-bold text-xs mb-3">2. LOS DATOS (INPUT)</span>
+                    <h3 class="font-display font-bold text-slate-900 dark:text-white text-base mb-1">¿Qué lee el bot?</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Un Excel, una tabla en una web, un PDF adjunto o datos de tu ERP/CRM. Siempre datos digitales.</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="inline-block px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 font-bold text-xs mb-3">3. LAS REGLAS</span>
+                    <h3 class="font-display font-bold text-slate-900 dark:text-white text-base mb-1">¿Qué decide?</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Si el importe es menor a 500€, apruébalo. Si falta el NIF, mándalo a revisión humana. (Aquí entra la IA).</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 font-bold text-xs mb-3">4. EL RESULTADO</span>
+                    <h3 class="font-display font-bold text-slate-900 dark:text-white text-base mb-1">¿Dónde lo deja?</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Escribe una fila en Excel, sube el archivo a SharePoint, rellena un formulario web o manda un aviso por Teams.</p>
+                </div>
+            </div>
+
+            <!-- TROCEADOR INTERACTIVO DE PROCESOS REALES -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <h3 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">🔪 Laboratorio: Trocea un proceso real</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Selecciona un área operativa para ver cómo pasamos de un problema gigante a 4 pasos automatizables.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2" id="elephant-tabs">
+                        <button onclick="selectElephant('facturas')" data-tab="facturas" class="elephant-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 text-white transition cursor-pointer">
+                            🧾 Facturas y Portales
+                        </button>
+                        <button onclick="selectElephant('logistica')" data-tab="logistica" class="elephant-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                            🚚 Tracking Logístico
+                        </button>
+                        <button onclick="selectElephant('altas')" data-tab="altas" class="elephant-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                            👤 Altas de Clientes
+                        </button>
+                    </div>
+                </div>
+
+                <div id="elephant-content" class="pt-6"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 03: HERRAMIENTAS Y TUTORIAL EXPRESS DE POWER AUTOMATE DESKTOP
+             ===================================================================== -->
+        <section id="pad-express" class="scroll-mt-24">
+            <div class="flex items-center gap-2 text-brand-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider mb-2">
+                <span>Módulo 03</span>
+                <span>•</span>
+                <span>Tu Herramienta Principal</span>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight mb-4">
+                ¿Qué programas usar? El Rey de la oficina: Power Automate Desktop (PAD)
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+                Existen muchas herramientas (UiPath, Make, Zapier, n8n), pero si trabajas en un entorno corporativo con Windows, <strong>Microsoft Power Automate Desktop (PAD)</strong> es tu mejor punto de entrada. ¿Por qué? Porque <strong>ya viene instalado gratis en Windows 11</strong> (y descargable gratis en Windows 10) y puede tocar programas antiguos, webs sin API, Excel y carpetas locales sin pedir permisos complejos a sistemas.
+            </p>
+
+            <!-- Anatomía de PAD en 4 piezas clave -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm mb-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-indigo-400">Tutorial Express (5 Minutos)</span>
+                        <h3 class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mt-0.5">Cómo se usa PAD por dentro (Sin saber programar)</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-mono">Tecla Windows → "Power Automate"</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold text-sm">🔴</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-base">1. La Grabadora (El atajo mágico)</h4>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            En la barra superior verás un botón llamado <strong>"Grabadora"</strong>. Púlsalo, haz tu tarea normal en Chrome o en tu ERP (clics, escribir texto, descargar un archivo) y pulsa Finalizar. PAD traduce cada clic tuyo en bloques ordenados automáticamente.
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm">🧩</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-base">2. Panel de Acciones (Piezas de Lego)</h4>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            A la izquierda tienes +400 bloques listos para arrastrar: <em>"Iniciar Excel"</em>, <em>"Leer celda"</em>, <em>"Extraer datos de página web"</em>, <em>"Enviar correo Outlook"</em> o <em>"Si / Entonces (If)"</em> para poner reglas de negocio.
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 flex items-center justify-center font-mono font-bold text-xs">%x%</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-base">3. Variables (Las cajitas de memoria)</h4>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Cuando el bot lee un número de factura o un importe, lo guarda en una "cajita" con porcentajes, por ejemplo <code class="bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded text-xs">%ImporteFactura%</code>, para pegarlo dos pasos más tarde en Excel.
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-sm">🎯</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-base">4. Bucles (Repetir 500 veces sin cansarse)</h4>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Con la acción <strong>"Para cada (For each)"</strong> le dices: <em>"Para cada fila de este Excel, entra en el portal y actualiza el estado"</em>. Lo que a ti te lleva toda la mañana, él lo liquida en 3 minutos.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                        <strong>💡 Truco de oro al grabar:</strong> Pon siempre una acción <strong>"Esperar (Wait)"</strong> de 2 segundos después de hacer clic en botones que cargan páginas web pesadas. Así el bot no intenta escribir antes de que cargue la pantalla.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 04: CONTROL DE NEGOCIO (APP -> EXCEL -> CUADROS -> CORREO + PANTALLAZO IA)
+             ===================================================================== -->
+        <section id="control-negocio" class="scroll-mt-24">
+            <div class="flex items-center gap-2 text-brand-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider mb-2">
+                <span>Módulo 04</span>
+                <span>•</span>
+                <span>Caso Estrella de Control de Gestión</span>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight mb-4">
+                De una App al Informe Ejecutivo: Sin IA vs. El Plus del "Pantallazo + Agente IA"
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+                Este es el flujo que enamora a cualquier departamento de operaciones o control de negocio. Primero verás cómo <strong>sin tocar una pizca de IA</strong> ya automatizas todo el trabajo sucio de reporting. Y después pulsa el botón <strong>"2. Plus: Pantallazo + IA"</strong> para ver cómo el bot hace un pantallazo al cuadro y razona las conclusiones como un analista senior.
+            </p>
+
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
+                <div class="bg-slate-900 dark:bg-slate-950 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800">
+                    <div>
+                        <span class="text-xs font-mono text-indigo-400 uppercase tracking-wider">Flujo End-to-End de Reporting</span>
+                        <h3 class="font-display font-bold text-lg sm:text-xl mt-0.5">Cierre Diario de Ventas, Márgenes y Roturas</h3>
+                    </div>
+                    <div class="flex bg-slate-800 p-1.5 rounded-2xl border border-slate-700 self-start sm:self-auto">
+                        <button onclick="setReportMode('sin-ia')" id="btn-rep-sin-ia" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-600 text-white shadow transition cursor-pointer">
+                            ⚡ 1. Solo PAD (Sin IA)
+                        </button>
+                        <button onclick="setReportMode('con-ia')" id="btn-rep-con-ia" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+                            🤯 2. Plus: Pantallazo + IA
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-5 sm:p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                            <span class="text-[11px] font-bold text-brand-600 dark:text-indigo-400 uppercase block mb-1">Paso 1 • Extracción</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">Entra en App / ERP</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">PAD abre tu aplicación de gestión, filtra las operaciones de ayer y descarga el bruto.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                            <span class="text-[11px] font-bold text-brand-600 dark:text-indigo-400 uppercase block mb-1">Paso 2 • Excel Engine</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">Fórmulas y Tablas</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">Crea el Excel, aplica fórmulas (<code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">SUMAR.SI</code>, márgenes %), actualiza el cuadro de mando y guarda.</p>
+                        </div>
+                        <div id="rep-step-3" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 transition-all">
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">Paso 3 • Preparación</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">Adjunta el Archivo</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">Guarda el Excel en la carpeta del mes y lo deja listo para adjuntar en Outlook.</p>
+                        </div>
+                        <div id="rep-step-4" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 transition-all">
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">Paso 4 • Envío</span>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">Correo Estándar</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">Envía una plantilla fija: <em>"Buenos días, adjunto cierre diario"</em>.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                        <div class="lg:col-span-5 bg-slate-900 dark:bg-slate-950 text-white rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden border border-slate-800">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-mono text-emerald-400">📊 Cuadro_Control_Hoy.xlsx</span>
+                                    <span id="rep-screenshot-badge" class="hidden px-2 py-0.5 rounded bg-indigo-500 text-white text-[10px] font-bold animate-pulse">📸 Pantallazo capturado</span>
+                                </div>
+                                <div class="space-y-2.5 text-xs">
+                                    <div class="p-2.5 rounded-xl bg-slate-800 flex justify-between items-center">
+                                        <span class="text-slate-300">Zona Centro</span>
+                                        <span class="font-mono font-bold text-emerald-400">142.300 € (+8%)</span>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-slate-800 border border-rose-500/50 flex justify-between items-center">
+                                        <span class="text-slate-300">Zona Norte</span>
+                                        <span class="font-mono font-bold text-rose-400">61.200 € (-24% ⚠️)</span>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-slate-800 flex justify-between items-center">
+                                        <span class="text-slate-300">Margen Operativo Global</span>
+                                        <span class="font-mono font-bold text-amber-300">18,4% (Obj: 21%)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-800">
+                                * Creado y calculado 100% automáticamente por PAD mediante fórmulas y tablas Excel.
+                            </p>
+                        </div>
+
+                        <div class="lg:col-span-7 bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-5 flex flex-col justify-between transition-all" id="rep-email-box">
+                            <div>
+                                <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2.5 mb-3">
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">
+                                        <strong class="text-slate-800 dark:text-slate-200">Para:</strong> direccion-operaciones@empresa.es<br>
+                                        <strong class="text-slate-800 dark:text-slate-200">Asunto:</strong> <span id="rep-email-subject">Cierre Diario Operaciones - Adjunto Excel</span>
+                                    </div>
+                                    <span id="rep-mode-tag" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold">Plantilla Fija</span>
+                                </div>
+                                <div id="rep-email-body" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 space-y-2.5 leading-relaxed">
+                                    <p>Buenos días equipo,</p>
+                                    <p>Adjunto el archivo Excel actualizado con los datos extraídos de la aplicación y las tablas calculadas del cierre de ayer.</p>
+                                    <p>Un saludo,<br><em>Bot de Operaciones</em></p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+                                <span class="font-mono text-slate-500 dark:text-slate-400">📎 Adjunto: Cuadro_Control_Hoy.xlsx</span>
+                                <span id="rep-impact-label" class="font-semibold text-brand-600 dark:text-indigo-400">Ahorro: 45 min/día sin errores</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 05: DESMONTANDO LA IA ("CAJA NEGRA"), AGENTES, SKILLS, COSTES Y RIESGOS
+             ===================================================================== -->
+        <section id="agentes-ia" class="scroll-mt-24">
+            <div class="flex items-center gap-2 text-brand-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider mb-2">
+                <span>Módulo 05</span>
+                <span>•</span>
+                <span>Inteligencia Artificial Sin Misticismos</span>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight mb-4">
+                Adiós a la "Caja Negra": Qué es la IA, qué es un Agente y por qué "Apilar Skills"
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+                Mucha gente frena porque ve la IA como una "caja negra" mágica e impredecible. Cuando entiendes cómo funciona por dentro, pierdes el miedo y empiezas a usarla con rigor empresarial.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold mb-3">
+                        📦 La Verdad sobre la "Caja Negra"
+                    </div>
+                    <h3 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white mb-2">
+                        No es magia: es un motor de razonamiento sobre el contexto que TÚ le das
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
+                        Un modelo de IA (como GPT, Claude o Copilot) ha leído millones de documentos y sabe razonar, resumir, comparar y ver imágenes. <strong>Pero llega a tu empresa sin saber absolutamente nada de tu negocio.</strong>
+                    </p>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Si le pides algo a secas, inventa. Si le pasas <strong>tus reglas + tus datos + un pantallazo</strong> (Contexto), deja de ser una caja negra y se convierte en un analista que aplica tus propios criterios a velocidad de la luz.
+                    </p>
+                </div>
+
+                <div class="bg-gradient-to-br from-brand-900 to-slate-900 text-white p-6 rounded-2xl shadow-md border border-indigo-900/60">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-500/30 text-indigo-200 text-xs font-bold mb-3">
+                        🤖 Bot Tradicional vs. Agente de IA
+                    </div>
+                    <h3 class="font-display font-bold text-lg sm:text-xl mb-2">
+                        ¿Qué es exactamente un Agente de IA?
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">
+                        Un <strong>bot clásico</strong> es como un tren: solo va por donde hay vías. Si algo se sale de la vía, descarrila.
+                    </p>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        Un <strong>Agente de IA</strong> es como un conductor con GPS al que le das un <strong>objetivo</strong> (<em>"Cuadra estas facturas y avisa si hay desvíos"</em>) y una caja de herramientas (<strong>Skills</strong>). El Agente mira la situación, elige qué herramienta usar en cada momento y verifica el resultado.
+                    </p>
+                </div>
+            </div>
+
+            <!-- APILADOR INTERACTIVO DE SKILLS -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm mb-10">
+                <div class="mb-6">
+                    <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-indigo-400">Arquitectura Modular</span>
+                    <h3 class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mt-1">
+                        🧱 ¿Por qué "Apilar Skills" (Habilidades) lo cambia todo?
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+                        Un cerebro sin manos no hace nada. La potencia real nace cuando a tu Agente le vas apilando piezas (Skills) como bloques de Lego. <strong>Haz clic en las Skills para equipar a tu Agente y ver qué logra:</strong>
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3" id="skills-grid">
+                        <button onclick="toggleSkill('vision')" data-skill="vision" class="skill-btn text-left p-4 rounded-2xl border-2 border-brand-600 bg-brand-50/70 dark:bg-indigo-950/50 transition cursor-pointer">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-lg">👁️</span>
+                                <span class="skill-status text-[11px] font-bold px-2 py-0.5 rounded bg-brand-600 text-white">Activa</span>
+                            </div>
+                            <div class="font-display font-bold text-sm text-slate-900 dark:text-white">Skill 1: Visión (Pantallazos)</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Lee gráficos, tablas de Excel, PDFs escaneados y detecta anomalías visuales.</p>
+                        </button>
+
+                        <button onclick="toggleSkill('rpa')" data-skill="rpa" class="skill-btn text-left p-4 rounded-2xl border-2 border-brand-600 bg-brand-50/70 dark:bg-indigo-950/50 transition cursor-pointer">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-lg">🖱️</span>
+                                <span class="skill-status text-[11px] font-bold px-2 py-0.5 rounded bg-brand-600 text-white">Activa</span>
+                            </div>
+                            <div class="font-display font-bold text-sm text-slate-900 dark:text-white">Skill 2: Manos PAD (Portales/ERP)</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Entra en aplicaciones cerradas, extrae tablas y pulsa botones por ti.</p>
+                        </button>
+
+                        <button onclick="toggleSkill('excel')" data-skill="excel" class="skill-btn text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-600 transition cursor-pointer">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-lg">📊</span>
+                                <span class="skill-status text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Añadir +</span>
+                            </div>
+                            <div class="font-display font-bold text-sm text-slate-900 dark:text-white">Skill 3: Cálculo y Fórmulas</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Crea libros Excel, cruza datos y calcula KPIs sin errores matemáticos.</p>
+                        </button>
+
+                        <button onclick="toggleSkill('comms')" data-skill="comms" class="skill-btn text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-600 transition cursor-pointer">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-lg">✉️</span>
+                                <span class="skill-status text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Añadir +</span>
+                            </div>
+                            <div class="font-display font-bold text-sm text-slate-900 dark:text-white">Skill 4: Comunicación y Escalado</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Redacta correos ejecutivos en Outlook o pide aprobación por Teams si duda.</p>
+                        </button>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-slate-900 dark:bg-slate-950 text-white rounded-2xl p-5 sm:p-6 border border-slate-800">
+                        <div class="text-xs font-mono text-indigo-400 uppercase mb-2">Perfil del Agente Configurado</div>
+                        <h4 id="agent-title" class="font-display font-bold text-lg text-white mb-2">Analista Visual de Portales (2 Skills)</h4>
+                        <p id="agent-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                            Capaz de abrir una aplicación, hacer un pantallazo de los datos en pantalla y extraer conclusiones inteligentes.
+                        </p>
+                        <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 text-xs space-y-1.5">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Nivel de Autonomía:</span>
+                                <span id="agent-level" class="font-bold text-amber-400">Medio (Asistente de Datos)</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Coste estimado / ejecución:</span>
+                                <span id="agent-cost" class="font-mono font-bold text-emerald-400">~0,01 € - 0,03 €</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Costes Reales y Riesgos -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-lg">💶</span>
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">¿Cuánto cuesta meter IA de verdad?</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Números claros para defender tu proyecto</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                            <div class="font-bold text-slate-900 dark:text-white mb-0.5">1. Pago por uso (API OpenAI / Azure / Anthropic): Céntimos</div>
+                            <p class="text-slate-600 dark:text-slate-300 text-xs">Analizar 100 correos, facturas o pantallazos al día suele costar entre <strong>1 € y 5 € al mes</strong> en total. Pagas literalmente por cada texto o imagen que lee.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                            <div class="font-bold text-slate-900 dark:text-white mb-0.5">2. Licencias Corporativas (Copilot / Power Automate AI): ~15€ - 30€/mes</div>
+                            <p class="text-slate-600 dark:text-slate-300 text-xs">Tarifa plana integrada dentro de tu entorno Microsoft 365 con seguridad empresarial y sin configurar claves técnicas.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                            <div class="font-bold text-emerald-900 dark:text-emerald-300 mb-0.5">💡 Regla de Oro de ROI:</div>
+                            <p class="text-emerald-800 dark:text-emerald-200 text-xs">Si un proceso cuesta 20 €/mes en software/IA pero ahorra 25 horas de trabajo manual (valoradas en +600 €), se paga solo el primer día.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <span class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400 flex items-center justify-center text-lg">🛡️</span>
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Riesgos reales y cómo blindarte con rigor</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Lo que todo responsable de operaciones debe vigilar</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                        <div class="p-3.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/60">
+                            <div class="font-bold text-rose-900 dark:text-rose-300 mb-0.5">⚠️ Riesgo 1: Alucinaciones (Inventar si faltan datos)</div>
+                            <p class="text-slate-700 dark:text-slate-300 text-xs"><strong>Solución:</strong> Nunca le pidas a la IA hacer cálculos matemáticos complejos (eso lo hace Excel). Y ordénale en el prompt: <em>"Si no ves el dato claro en el pantallazo, responde DATO_NO_ENCONTRADO"</em>.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60">
+                            <div class="font-bold text-amber-900 dark:text-amber-300 mb-0.5">🔒 Riesgo 2: Privacidad y Fuga de Datos (RGPD)</div>
+                            <p class="text-slate-700 dark:text-slate-300 text-xs"><strong>Solución:</strong> Nunca envíes nóminas, contratos confidenciales o datos bancarios a cuentas gratuitas personales. Usa siempre entornos empresariales (Azure OpenAI / Copilot corporativo) donde los datos no entrenan modelos públicos.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60">
+                            <div class="font-bold text-indigo-900 dark:text-indigo-300 mb-0.5">🧑‍✈️ Riesgo 3: Acciones irreversibles sin supervisión</div>
+                            <p class="text-slate-700 dark:text-slate-300 text-xs"><strong>Solución (Human-in-the-Loop):</strong> En procesos críticos (pagos, envíos masivos a clientes), haz que el bot deje el <strong>correo en Borradores</strong> o pida un clic de confirmación por Teams.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 06: CON LICENCIA VS SIN LICENCIA
+             ===================================================================== -->
+        <section id="licencias" class="scroll-mt-24">
+            <div class="flex items-center gap-2 text-brand-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider mb-2">
+                <span>Módulo 06</span>
+                <span>•</span>
+                <span>Presupuesto y Escalabilidad</span>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight mb-4">
+                PAD Gratis (Sin Licencia) vs. Con Licencia: ¿Hasta dónde llega cada uno?
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+                Esta es la duda del millón cuando quieres presentar esto en tu empresa. La buena noticia: <strong>puedes empezar hoy mismo a coste cero</strong> para demostrar valor, y pagar licencia solo cuando necesites que los robots trabajen solos de madrugada o en equipo.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-emerald-500/40 p-6 sm:p-8 shadow-sm relative">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-bold">0 € • Incluido en Windows</span>
+                        <span class="text-2xl">🆓</span>
+                    </div>
+                    <h3 class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mb-2">PAD Gratuito (Modo Asistido)</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-6">Tu copiloto personal en tu propio ordenador. Tú eres el jefe que le da al botón de Play cuando lo necesita.</p>
+
+                    <ul class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 mb-6">
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">✓</span>
+                            <span><strong>Control total de tu PC:</strong> Abre Chrome/Edge, Excel, PDFs, carpetas, Outlook de escritorio y programas antiguos.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">✓</span>
+                            <span><strong>Conexión con IA vía API / Web:</strong> Puedes hacer que abra ChatGPT/Copilot en el navegador o llame a una API de OpenAI con una clave de pago por uso (céntimos).</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">✓</span>
+                            <span><strong>Ideal para validar:</strong> Construyes el flujo, ahorras 1 hora diaria y demuestras resultados antes de pedir presupuesto.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5 text-slate-500 dark:text-slate-400">
+                            <span class="text-rose-500 font-bold mt-0.5">✕</span>
+                            <span><strong>Limitación clave:</strong> Tienes que darle al "Play" manualmente. Mientras corre en tu pantalla, no puedes usar el ratón, y si apagas el PC no trabaja.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-brand-600 p-6 sm:p-8 shadow-md relative">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-900/70 text-brand-800 dark:text-indigo-200 text-xs font-bold">Licencia Premium / Desatendida</span>
+                        <span class="text-2xl">🚀</span>
+                    </div>
+                    <h3 class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mb-2">Power Automate Con Licencia (Escala)</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-6">Un ejército digital trabajando 24/7 en servidores virtuales sin que nadie tenga que tocar un botón.</p>
+
+                    <ul class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 mb-6">
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-brand-600 dark:text-indigo-400 font-bold mt-0.5">✓</span>
+                            <span><strong>Disparadores Automáticos (Cloud):</strong> El bot se despierta solo a las 3:00 AM o en el segundo exacto en que entra un correo de un cliente.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-brand-600 dark:text-indigo-400 font-bold mt-0.5">✓</span>
+                            <span><strong>Modo Desatendido (Unattended):</strong> Corre en un ordenador virtual en la nube. Tú sigues trabajando en tu PC sin interrupciones.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-brand-600 dark:text-indigo-400 font-bold mt-0.5">✓</span>
+                            <span><strong>AI Builder nativo:</strong> Modelos de Microsoft ya entrenados para leer facturas, albaranes y contratos sin configurar código.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-brand-600 dark:text-indigo-400 font-bold mt-0.5">✓</span>
+                            <span><strong>Gobierno y Equipo:</strong> Compartes flujos con todo tu departamento, ves historiales de fallos y conectas directo con Teams, SharePoint y SAP.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-5 sm:p-7">
+                <h4 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white mb-3">🧭 Diagnóstico Rápido: ¿Con qué versión deberías empezar?</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    <label class="flex items-center gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-indigo-100 dark:border-slate-700 cursor-pointer hover:border-brand-400 transition">
+                        <input type="checkbox" id="chk-night" onchange="evaluateLicense()" class="w-4 h-4 text-brand-600 rounded">
+                        <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Necesito que corra solo de madrugada o al recibir emails</span>
+                    </label>
+                    <label class="flex items-center gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-indigo-100 dark:border-slate-700 cursor-pointer hover:border-brand-400 transition">
+                        <input type="checkbox" id="chk-team" onchange="evaluateLicense()" class="w-4 h-4 text-brand-600 rounded">
+                        <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Lo van a usar varias personas del equipo en paralelo</span>
+                    </label>
+                    <label class="flex items-center gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-indigo-100 dark:border-slate-700 cursor-pointer hover:border-brand-400 transition">
+                        <input type="checkbox" id="chk-pc" onchange="evaluateLicense()" class="w-4 h-4 text-brand-600 rounded">
+                        <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Dura 2 horas y no puedo tener mi PC bloqueado</span>
+                    </label>
+                </div>
+                <div id="license-result" class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-indigo-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                    <strong>Recomendación actual:</strong> Empieza con <strong>PAD Gratuito en tu Windows</strong>. Monta el prototipo esta semana, mídelo y cuando demuestres ahorro real, da el salto a licencia.
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 07: IMPLEMENTAR AUTOMATIZACIÓN CON IA Y TOMA DE DECISIÓN (PORTALES)
+             ===================================================================== -->
+        <section id="caso-ia" class="scroll-mt-24">
+            <div class="flex items-center gap-2 text-brand-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider mb-2">
+                <span>Módulo 07</span>
+                <span>•</span>
+                <span>El Salto de Nivel (RPA + Inteligencia Artificial)</span>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight mb-4">
+                Caso Real: Abrir Portales Web + IA para Tomar Decisiones
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+                Hasta hace poco, si un portal web tenía textos libres (por ejemplo, <em>"Motivo de devolución del cliente"</em> o <em>"Notas del proveedor"</em>), el bot no podía decidir qué hacer porque no entendía el lenguaje humano. <strong>Hoy juntamos PAD (las manos) con un LLM/IA (el cerebro)</strong>. Mira cómo funciona paso a paso:
+            </p>
+
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
+                <div class="bg-gradient-to-r from-slate-900 via-brand-900 to-slate-900 text-white p-5 sm:p-7">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <span class="px-2.5 py-1 rounded-md bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-xs font-semibold">Escenario Operativo Real</span>
+                            <h3 class="font-display font-bold text-lg sm:text-2xl mt-2">Revisión de Incidencias y Abonos en Portal B2B</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">El bot entra al portal, lee la reclamación del cliente, la IA evalúa si es válida y el bot ejecuta la acción.</p>
+                        </div>
+
+                        <div class="bg-slate-800/90 p-2 rounded-2xl border border-slate-700 flex flex-col sm:flex-row gap-2 shrink-0">
+                            <button onclick="simulateAiCase('aprobar')" id="btn-case-aprobar" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow transition cursor-pointer">
+                                📄 Probar Caso A (Claro y &lt; 300€)
+                            </button>
+                            <button onclick="simulateAiCase('escalar')" id="btn-case-escalar" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition cursor-pointer">
+                                ⚠️ Probar Caso B (Duda / Importe Alto)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-5 sm:p-8 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-brand-600 dark:text-indigo-400 uppercase">Paso 1 • PAD (Manos)</span>
+                                <span class="text-xs bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">Navegador Web</span>
+                            </div>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base mb-1">Login y Navegación en Portal</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                PAD abre Edge/Chrome, entra al portal con credenciales seguras, filtra por <em>"Pendientes de Revisión"</em> y abre el primer ticket.
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-brand-600 dark:text-indigo-400 uppercase">Paso 2 • PAD (Extracción)</span>
+                                <span class="text-xs bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">Lectura de Datos</span>
+                            </div>
+                            <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base mb-1">Captura del Texto e Importe</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                Extrae el importe reclamado y el comentario escrito por el cliente en el portal, guardándolo en la variable <code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">%TextoCliente%</code>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
+                        <div class="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase mb-1.5">📥 Dato capturado del Portal en este momento:</div>
+                        <p id="ai-input-preview" class="font-mono text-xs sm:text-sm text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 p-3 rounded-xl border border-amber-200/80 dark:border-slate-700">
+                            Cliente: Distribuciones Norte SL | Importe: 145,00 € | Comentario: "Llegaron 2 cajas rotas del pedido #8841, adjunto foto del albarán firmado con incidencia."
+                        </p>
+                    </div>
+
+                    <div class="p-5 sm:p-6 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border-2 border-indigo-200 dark:border-indigo-800/60">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg">🧠</span>
+                                <span class="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase">Paso 3 • Llamada a Inteligencia Artificial (API / AI Builder)</span>
+                            </div>
+                            <button onclick="copyPrompt()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                                <span>📋 Copiar Prompt Operativo</span>
+                            </button>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mb-3">
+                            El truco profesional para que la IA no "charle" sino que <strong>tome decisiones conectables con PAD</strong> es obligarla a responder en formato estructurado (JSON o etiquetas fijas):
+                        </p>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div id="prompt-template-box" class="bg-slate-900 dark:bg-slate-950 text-slate-200 p-3.5 rounded-xl font-mono text-[11px] leading-relaxed border border-slate-800">
+                                <div class="text-indigo-400 mb-1">// Instrucción (Prompt) que envía PAD a la IA:</div>
+                                Eres un analista de operaciones. Analiza este ticket: <span class="text-amber-300">%TextoCliente%</span>.<br>
+                                Reglas: Si hay daño documentado y es menor de 300€, devuelve APROBAR. Si supera 300€ o es ambiguo, devuelve REVISAR.<br>
+                                Responde SOLO con: DECISION | MOTIVO_CORTO.
+                            </div>
+                            <div class="bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 p-3.5 rounded-xl flex flex-col justify-center">
+                                <div class="text-xs font-bold text-slate-400 uppercase mb-1">Respuesta de la IA:</div>
+                                <div id="ai-output-preview" class="font-mono text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 p-3 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                                    APROBAR | Rotura en transporte documentada en albarán (&lt;300€)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="ai-final-action" class="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-500 transition-all">
+                        <div class="flex items-start gap-3.5">
+                            <div id="ai-final-icon" class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0">
+                                ✅
+                            </div>
+                            <div>
+                                <span id="ai-final-badge" class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Paso 4 • Ejecución Automática en Portal</span>
+                                <h4 id="ai-final-title" class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-0.5">
+                                    PAD pulsa "Autorizar Abono" en el portal y registra el cierre en Excel
+                                </h4>
+                                <p id="ai-final-desc" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1">
+                                    Tiempo total invertido por el bot: <strong>6 segundos</strong>. Intervención humana necesaria: <strong>0%</strong>. El bot pasa inmediatamente al siguiente ticket de la lista.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 08: HOJA DE RUTA PARA ESCALAR EN TU EMPRESA
+             ===================================================================== -->
+        <section id="plan-accion" class="scroll-mt-24 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-10 shadow-sm">
+            <div class="max-w-3xl">
+                <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-indigo-400">Módulo 08 • Plan de Acción</span>
+                <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white mt-1 mb-3">
+                    Tu Checklist para dominar procesos CON y SIN IA
+                </h2>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mb-6">
+                    El verdadero superpoder profesional hoy no es saber solo de IA ni solo de Excel: es saber combinar ambos. Marca estos 5 hitos para lanzar tu primer flujo:
+                </p>
+
+                <div class="space-y-3" id="checklist-container">
+                    <label class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition">
+                        <input type="checkbox" class="mt-1 w-4 h-4 text-brand-600 rounded">
+                        <div>
+                            <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base block">1. Elige la tarea más aburrida (no la más compleja)</span>
+                            <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Busca algo que hagas todos los días, que te lleve 30-45 minutos y donde siempre sigas los mismos pasos.</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition">
+                        <input type="checkbox" class="mt-1 w-4 h-4 text-brand-600 rounded">
+                        <div>
+                            <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base block">2. Escribe los pasos en un papel antes de abrir PAD</span>
+                            <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Si no puedes explicar la regla con un "Si pasa X, haz Y", el robot tampoco podrá hacerlo.</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition">
+                        <input type="checkbox" class="mt-1 w-4 h-4 text-brand-600 rounded">
+                        <div>
+                            <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base block">3. Abre Power Automate Desktop gratis en tu Windows</span>
+                            <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Usa la Grabadora para capturar los clics principales y prueba con 3 registros de ejemplo.</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition">
+                        <input type="checkbox" class="mt-1 w-4 h-4 text-brand-600 rounded">
+                        <div>
+                            <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base block">4. Ponle "paracaídas" (Manejo de errores)</span>
+                            <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Dile al bot qué hacer si la web tarda en cargar o si aparece un aviso inesperado (por ejemplo: que te mande un aviso y salte al siguiente registro en vez de colgarse).</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition">
+                        <input type="checkbox" class="mt-1 w-4 h-4 text-brand-600 rounded">
+                        <div>
+                            <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base block">5. Mide el ahorro y escala con Licencia + IA</span>
+                            <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Calcula: <em>"Este bot ahorra 18 horas al mes y elimina errores de tecleo"</em>. Con ese dato en la mano, justificar una licencia desatendida es automático.</span>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                    <span class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Has llegado al final de la guía operativa.</span>
+                    <a href="#inicio" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow transition inline-flex items-center gap-2">
+                        <span>↑ Volver al Inicio de la Guía</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer limpio -->
+    <footer class="bg-slate-900 dark:bg-slate-950 border-t border-slate-800 text-slate-400 py-10 px-4 sm:px-6 text-center text-xs sm:text-sm">
+        <div class="max-w-4xl mx-auto">
+            <p class="font-display font-bold text-white text-base mb-1">Guía Práctica de Automatización Operativa e IA</p>
+            <p class="mb-4">Diseñada para líderes y especialistas de operaciones que transforman procesos reales.</p>
+            <a href="#inicio" class="inline-flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 font-semibold transition">
+                <span>↑ Subir al Inicio</span>
+            </a>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         LÓGICA INTERACTIVA (JavaScript Autocontenido y Completo)
+         ===================================================================== -->
+    <script>
+        /**
+         * GESTIÓN DE MODO CLARO / MODO OSCURO
+         */
+        function updateThemeButtonUI() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const icon = document.getElementById('theme-icon');
+            const label = document.getElementById('theme-label');
+            if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+            if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            try {
+                localStorage.setItem('opsautomate-theme', isDark ? 'dark' : 'light');
+            } catch (e) {}
+            updateThemeButtonUI();
+            showToast(isDark ? 'Modo oscuro activado' : 'Modo claro activado');
+        }
+
+        /**
+         * NAVEGACIÓN ENTRE PÁGINAS / SECCIONES HASTA INICIO
+         */
+        const pageSections = [
+            { id: 'inicio', label: 'Inicio • Guía Operativa' },
+            { id: 'mentalidad', label: 'Módulo 01 • El Bot Literal' },
+            { id: 'elefante', label: 'Módulo 02 • Trocear el Elefante' },
+            { id: 'pad-express', label: 'Módulo 03 • PAD Express' },
+            { id: 'control-negocio', label: 'Módulo 04 • Excel + Pantallazo IA' },
+            { id: 'agentes-ia', label: 'Módulo 05 • Agentes, Skills y Costes' },
+            { id: 'licencias', label: 'Módulo 06 • Licencias PAD' },
+            { id: 'caso-ia', label: 'Módulo 07 • Portales + IA' },
+            { id: 'plan-accion', label: 'Módulo 08 • Plan de Acción' }
+        ];
+        let currentSectionIndex = 0;
+
+        function setActiveNavUI(index) {
+            currentSectionIndex = Math.max(0, Math.min(pageSections.length - 1, index));
+            const current = pageSections[currentSectionIndex];
+
+            const indicator = document.getElementById('current-section-indicator');
+            const prevBtn = document.getElementById('btn-prev-section');
+            const nextBtn = document.getElementById('btn-next-section');
+
+            if (indicator) indicator.textContent = current.label;
+            if (prevBtn) prevBtn.disabled = currentSectionIndex === 0;
+            if (nextBtn) nextBtn.disabled = currentSectionIndex === pageSections.length - 1;
+
+            document.querySelectorAll('.nav-pill').forEach(pill => {
+                if (pill.dataset.nav === current.id) {
+                    pill.className = 'nav-pill px-3 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/60 text-brand-700 dark:text-indigo-200 font-semibold whitespace-nowrap transition';
+                    pill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                } else {
+                    pill.className = 'nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-indigo-400 whitespace-nowrap transition';
+                }
+            });
+        }
+
+        function navigateSection(delta) {
+            const targetIndex = Math.max(0, Math.min(pageSections.length - 1, currentSectionIndex + delta));
+            const targetEl = document.getElementById(pageSections[targetIndex].id);
+            if (targetEl) {
+                setActiveNavUI(targetIndex);
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function initScrollSpy() {
+            if (!('IntersectionObserver' in window)) return;
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const idx = pageSections.findIndex(s => s.id === entry.target.id);
+                        if (idx !== -1) setActiveNavUI(idx);
+                    }
+                });
+            }, {
+                rootMargin: '-25% 0px -60% 0px',
+                threshold: 0
+            });
+
+            pageSections.forEach(sec => {
+                const el = document.getElementById(sec.id);
+                if (el) observer.observe(el);
+            });
+        }
+
+        /**
+         * Copiar Prompt al portapapeles de forma compatible con iframes
+         */
+        function copyPrompt() {
+            const promptText = `Eres un analista de operaciones. Analiza este ticket: %TextoCliente%.\nReglas: Si hay daño documentado y es menor de 300€, devuelve APROBAR. Si supera 300€ o es ambiguo, devuelve REVISAR.\nResponde SOLO con: DECISION | MOTIVO_CORTO.`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(promptText).then(() => {
+                    showToast('Prompt operativo copiado al portapapeles');
+                }).catch(() => {
+                    fallbackCopyText(promptText);
+                });
+            } else {
+                fallbackCopyText(promptText);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Prompt operativo copiado al portapapeles');
+            } catch (err) {
+                showToast('No se pudo copiar automáticamente');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * Notificación Toast
+         */
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        /**
+         * MÓDULO 01: Simulador del "Becario Literal" vs "Bot con Regla Operativa"
+         */
+        let simTimer = null;
+        function runBotSim(withExceptionHandling) {
+            if (simTimer) clearTimeout(simTimer);
+
+            const badge = document.getElementById('sim-badge');
+            const screen = document.getElementById('sim-screen');
+            const explanation = document.getElementById('sim-explanation');
+            const steps = [1, 2, 3, 4].map(n => document.getElementById(`sim-step-${n}`));
+
+            steps.forEach(el => {
+                el.className = "p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between text-sm transition-all";
+                el.querySelector('.step-status').textContent = "Pendiente";
+                el.querySelector('.step-status').className = "step-status text-xs font-mono text-slate-400";
+            });
+
+            badge.textContent = "Ejecutando...";
+            badge.className = "px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-600 text-white";
+
+            steps[0].classList.add('border-emerald-300', 'dark:border-emerald-700', 'bg-emerald-50/60', 'dark:bg-emerald-950/40');
+            steps[0].querySelector('.step-status').textContent = "✓ OK";
+            steps[0].querySelector('.step-status').className = "step-status text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold";
+            screen.innerHTML = `<div class="text-2xl mb-1">🌐</div><p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Abriendo portal de proveedores...</p>`;
+
+            simTimer = setTimeout(() => {
+                steps[1].classList.add('border-emerald-300', 'dark:border-emerald-700', 'bg-emerald-50/60', 'dark:bg-emerald-950/40');
+                steps[1].querySelector('.step-status').textContent = "✓ OK";
+                steps[1].querySelector('.step-status').className = "step-status text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold";
+                screen.innerHTML = `<div class="text-2xl mb-1">🔐</div><p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Login completado. Buscando botón Exportar...</p>`;
+
+                simTimer = setTimeout(() => {
+                    if (!withExceptionHandling) {
+                        steps[2].classList.add('border-rose-400', 'dark:border-rose-700', 'bg-rose-50', 'dark:bg-rose-950/50');
+                        steps[2].querySelector('.step-status').textContent = "✕ BLOQUEADO";
+                        steps[2].querySelector('.step-status').className = "step-status text-xs font-mono text-rose-600 dark:text-rose-400 font-bold";
+                        
+                        badge.textContent = "ERROR: Bot Parado";
+                        badge.className = "px-2.5 py-1 rounded-md text-xs font-mono bg-rose-600 text-white";
+
+                        screen.innerHTML = `
+                            <div class="bg-white dark:bg-slate-900 border-2 border-rose-400 dark:border-rose-600 rounded-xl p-3 shadow-md max-w-xs mx-auto">
+                                <div class="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase mb-1">⚠️ Pop-up Inesperado en la Web</div>
+                                <p class="text-xs text-slate-700 dark:text-slate-300 mb-2">"Hemos actualizado nuestras condiciones de uso. Pulse Aceptar para continuar."</p>
+                                <span class="inline-block px-2 py-1 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded text-[11px]">Botón tapado detrás</span>
+                            </div>
+                        `;
+                        explanation.innerHTML = `<strong class="text-rose-700 dark:text-rose-400">¿Por qué se paró?</strong> El bot buscó el botón "Exportar", pero el cartel de condiciones lo tapaba. Como nadie le dijo qué hacer si salía ese cartel, se rindió.`;
+                    } else {
+                        steps[2].classList.add('border-emerald-300', 'dark:border-emerald-700', 'bg-emerald-50/60', 'dark:bg-emerald-950/40');
+                        steps[2].querySelector('.step-status').textContent = "✓ Pop-up cerrado + OK";
+                        steps[2].querySelector('.step-status').className = "step-status text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold";
+
+                        screen.innerHTML = `<div class="text-2xl mb-1">🛡️</div><p class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">Aviso detectado y cerrado automáticamente. Descargando Excel...</p>`;
+
+                        simTimer = setTimeout(() => {
+                            steps[3].classList.add('border-emerald-300', 'dark:border-emerald-700', 'bg-emerald-50/60', 'dark:bg-emerald-950/40');
+                            steps[3].querySelector('.step-status').textContent = "✓ Guardado";
+                            steps[3].querySelector('.step-status').className = "step-status text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold";
+
+                            badge.textContent = "Completado 100%";
+                            badge.className = "px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-600 text-white";
+
+                            screen.innerHTML = `<div class="text-3xl mb-1">🎉</div><p class="text-sm font-bold text-emerald-700 dark:text-emerald-400">¡Proceso terminado sin intervención humana!</p>`;
+                            explanation.innerHTML = `<strong class="text-emerald-700 dark:text-emerald-400">¡Así escala un proceso!</strong> Añadimos una regla simple: <em>"Si aparece el botón Aceptar aviso, púlsalo antes de exportar"</em>.`;
+                        }, 900);
+                    }
+                }, 900);
+            }, 800);
+        }
+
+        /**
+         * MÓDULO 02: Datos y renderizado del "Troceador de Elefantes"
+         */
+        const elephantData = {
+            facturas: {
+                giant: '"Quiero automatizar todo el departamento de contabilidad y pagos de proveedores."',
+                slices: [
+                    { step: 'Pedacito 1 (Disparador)', title: 'Detectar correo con PDF', desc: 'Cada vez que llega un email con asunto "Factura", guardar el PDF en la carpeta /Pendientes.' },
+                    { step: 'Pedacito 2 (Lectura IA)', title: 'Extraer CIF, Fecha y Total', desc: 'Leer el texto del PDF y validar que el importe coincide con el pedido en nuestro Excel.' },
+                    { step: 'Pedacito 3 (Regla)', title: 'Filtrar excepciones', desc: 'Si cuadra al céntimo, seguir. Si hay diferencia > 1€, mandar aviso a Compras por Teams.' },
+                    { step: 'Pedacito 4 (Acción)', title: 'Subir al portal contable', desc: 'PAD abre el portal, rellena los 4 campos de la factura y adjunta el PDF validado.' }
+                ]
+            },
+            logistica: {
+                giant: '"Quiero que el almacén y el seguimiento de entregas funcionen solos."',
+                slices: [
+                    { step: 'Pedacito 1 (Disparador)', title: '8:00 AM cada mañana', desc: 'El bot lee la lista de 80 expediciones activas desde el Excel de tráfico diario.' },
+                    { step: 'Pedacito 2 (Consulta Web)', title: 'Entrar en web del transportista', desc: 'Para cada número de seguimiento, consulta el estado real en el portal de la agencia.' },
+                    { step: 'Pedacito 3 (Regla)', title: 'Detectar retrasos o incidencias', desc: 'Si el estado dice "Dirección incorrecta" o "Ausente", marcar la fila en rojo.' },
+                    { step: 'Pedacito 4 (Resultado)', title: 'Alerta temprana al equipo', desc: 'Envía un resumen por correo solo con los 4 pedidos problemáticos antes de que llame el cliente.' }
+                ]
+            },
+            altas: {
+                giant: '"Quiero digitalizar todo el proceso comercial y de atención al cliente."',
+                slices: [
+                    { step: 'Pedacito 1 (Disparador)', title: 'Nuevo formulario recibido', desc: 'Comercial rellena una ficha básica de nuevo cliente en Excel o Forms.' },
+                    { step: 'Pedacito 2 (Verificación)', title: 'Comprobar CIF y duplicados', desc: 'PAD busca en el CRM si ese CIF ya existía para evitar fichas duplicadas.' },
+                    { step: 'Pedacito 3 (Criterio IA)', title: 'Clasificar sector y riesgo', desc: 'La IA normaliza la dirección postal y clasifica la actividad del cliente según su descripción.' },
+                    { step: 'Pedacito 4 (Alta en ERP)', title: 'Crear ficha y enviar bienvenida', desc: 'Graba los datos en el sistema interno y deja preparado el correo de bienvenida en Outlook.' }
+                ]
+            }
+        };
+
+        function selectElephant(key) {
+            document.querySelectorAll('.elephant-tab').forEach(btn => {
+                if (btn.dataset.tab === key) {
+                    btn.className = "elephant-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 text-white transition cursor-pointer";
+                } else {
+                    btn.className = "elephant-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer";
+                }
+            });
+
+            const data = elephantData[key];
+            const container = document.getElementById('elephant-content');
+            if (!data || !container) return;
+
+            container.innerHTML = `
+                <div class="bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 rounded-xl p-4 mb-6">
+                    <span class="text-xs font-bold uppercase text-rose-700 dark:text-rose-400 block mb-1">❌ El Elefante Entero (Bloquea al equipo):</span>
+                    <p class="text-sm sm:text-base font-medium text-slate-800 dark:text-slate-200 italic">${data.giant}</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    ${data.slices.map(s => `
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+                            <div>
+                                <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold mb-2">✓ ${s.step}</span>
+                                <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1.5">${s.title}</h4>
+                                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${s.desc}</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        /**
+         * MÓDULO 06: Evaluador interactivo de Licencias
+         */
+        function evaluateLicense() {
+            const night = document.getElementById('chk-night')?.checked;
+            const team = document.getElementById('chk-team')?.checked;
+            const pc = document.getElementById('chk-pc')?.checked;
+            const resultBox = document.getElementById('license-result');
+            if (!resultBox) return;
+
+            const checkedCount = [night, team, pc].filter(Boolean).length;
+
+            if (checkedCount === 0) {
+                resultBox.innerHTML = `<strong>Recomendación actual:</strong> Empieza con <strong>PAD Gratuito en tu Windows</strong>. Monta el prototipo esta semana, mídelo y cuando demuestres ahorro real, da el salto a licencia.`;
+            } else if (checkedCount === 1) {
+                resultBox.innerHTML = `<strong>Recomendación híbrida:</strong> Construye y prueba primero el flujo en <strong>PAD Gratuito (0 €)</strong>. Una vez funcione sin fallos, solicita <strong>1 licencia Power Automate Premium (~15€/mes)</strong> para programarlo en la nube sin bloquear tu jornada.`;
+            } else {
+                resultBox.innerHTML = `<strong>Recomendación de Escala:</strong> Tu caso pide <strong>Licencia Desatendida (Unattended)</strong> en una máquina virtual. Así correrá 24/7 sin tocar tu ordenador y todo el equipo podrá aprovechar sus resultados.`;
+            }
+        }
+
+        /**
+         * MÓDULO 07: Simulador de Caso Real Portal + IA
+         */
+        function simulateAiCase(type) {
+            const btnAprobar = document.getElementById('btn-case-aprobar');
+            const btnEscalar = document.getElementById('btn-case-escalar');
+            const inputPreview = document.getElementById('ai-input-preview');
+            const outputPreview = document.getElementById('ai-output-preview');
+            const finalBox = document.getElementById('ai-final-action');
+            const finalIcon = document.getElementById('ai-final-icon');
+            const finalBadge = document.getElementById('ai-final-badge');
+            const finalTitle = document.getElementById('ai-final-title');
+            const finalDesc = document.getElementById('ai-final-desc');
+
+            if (type === 'aprobar') {
+                btnAprobar.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow transition cursor-pointer";
+                btnEscalar.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition cursor-pointer";
+
+                inputPreview.textContent = `Cliente: Distribuciones Norte SL | Importe: 145,00 € | Comentario: "Llegaron 2 cajas rotas del pedido #8841, adjunto foto del albarán firmado con incidencia."`;
+                outputPreview.className = "font-mono text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 p-3 rounded-lg border border-emerald-200 dark:border-emerald-800";
+                outputPreview.textContent = `APROBAR | Rotura en transporte documentada en albarán (<300€)`;
+
+                finalBox.className = "p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-500 transition-all";
+                finalIcon.className = "w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0";
+                finalIcon.textContent = "✅";
+                finalBadge.className = "text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400";
+                finalBadge.textContent = "Paso 4 • Ejecución Automática en Portal";
+                finalTitle.textContent = `PAD pulsa "Autorizar Abono" en el portal y registra el cierre en Excel`;
+                finalDesc.innerHTML = `Tiempo total invertido por el bot: <strong>6 segundos</strong>. Intervención humana necesaria: <strong>0%</strong>. El bot pasa inmediatamente al siguiente ticket.`;
+            } else {
+                btnEscalar.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white shadow transition cursor-pointer";
+                btnAprobar.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition cursor-pointer";
+
+                inputPreview.textContent = `Cliente: Logística Sur SA | Importe: 1.420,00 € | Comentario: "Creemos que nos habéis cobrado mal la tarifa del mes pasado, revisadlo por favor sin albarán."`;
+                outputPreview.className = "font-mono text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 p-3 rounded-lg border border-amber-300 dark:border-amber-800";
+                outputPreview.textContent = `REVISAR | Importe superior a 300€ y reclamación tarifaria ambigua`;
+
+                finalBox.className = "p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-500 transition-all";
+                finalIcon.className = "w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center text-xl shrink-0";
+                finalIcon.textContent = "🙋‍♂️";
+                finalBadge.className = "text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400";
+                finalBadge.textContent = "Paso 4 • Escalado Inteligente a Humano";
+                finalTitle.textContent = `PAD NO aprueba el abono; marca el ticket como "En Revisión" y avisa por Teams`;
+                finalDesc.innerHTML = `El responsable de operaciones recibe un mensaje directo con el resumen ya masticado por la IA. <strong>Cero riesgo financiero</strong> y el bot sigue trabajando con el resto de tickets.`;
+            }
+        }
+
+        /**
+         * MÓDULO 04: Simulador de Control de Negocio (Sin IA vs Plus Pantallazo + IA)
+         */
+        function setReportMode(mode) {
+            const btnSin = document.getElementById('btn-rep-sin-ia');
+            const btnCon = document.getElementById('btn-rep-con-ia');
+            const step3 = document.getElementById('rep-step-3');
+            const step4 = document.getElementById('rep-step-4');
+            const screenshotBadge = document.getElementById('rep-screenshot-badge');
+            const emailBox = document.getElementById('rep-email-box');
+            const emailSubject = document.getElementById('rep-email-subject');
+            const modeTag = document.getElementById('rep-mode-tag');
+            const emailBody = document.getElementById('rep-email-body');
+            const impactLabel = document.getElementById('rep-impact-label');
+
+            if (mode === 'sin-ia') {
+                btnSin.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-600 text-white shadow transition cursor-pointer";
+                btnCon.className = "px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+
+                step3.className = "p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 transition-all";
+                step3.innerHTML = `
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">Paso 3 • Preparación</span>
+                    <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">Adjunta el Archivo</h4>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">Guarda el Excel en la carpeta del mes y lo deja listo para adjuntar en Outlook.</p>
+                `;
+
+                step4.className = "p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 transition-all";
+                step4.innerHTML = `
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">Paso 4 • Envío</span>
+                    <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">Correo Estándar</h4>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">Envía una plantilla fija: <em>"Buenos días, adjunto cierre diario"</em>.</p>
+                `;
+
+                screenshotBadge.classList.add('hidden');
+                emailBox.className = "lg:col-span-7 bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-5 flex flex-col justify-between transition-all";
+                emailSubject.textContent = "Cierre Diario Operaciones - Adjunto Excel";
+                modeTag.className = "px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold";
+                modeTag.textContent = "Plantilla Fija (Sin IA)";
+                emailBody.innerHTML = `
+                    <p>Buenos días equipo,</p>
+                    <p>Adjunto el archivo Excel actualizado con los datos extraídos de la aplicación y las tablas calculadas del cierre de ayer.</p>
+                    <p>Un saludo,<br><em>Bot de Operaciones</em></p>
+                `;
+                impactLabel.textContent = "Ahorro: 45 min/día sin errores manuales";
+            } else {
+                btnCon.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500 text-white shadow transition cursor-pointer";
+                btnSin.className = "px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+
+                step3.className = "p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border-2 border-indigo-400 transition-all";
+                step3.innerHTML = `
+                    <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase block mb-1">Paso 3 • Visión + IA</span>
+                    <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">📸 Pantallazo al Cuadro</h4>
+                    <p class="text-xs text-slate-700 dark:text-slate-300">PAD captura la imagen del cuadro Excel y se la envía al Agente IA para que razone.</p>
+                `;
+
+                step4.className = "p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-400 transition-all";
+                step4.innerHTML = `
+                    <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 uppercase block mb-1">Paso 4 • Insight Ejecutivo</span>
+                    <h4 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1">Correo Analizado</h4>
+                    <p class="text-xs text-slate-700 dark:text-slate-300">Inserta la imagen del cuadro + el resumen de anomalías detectadas y envía.</p>
+                `;
+
+                screenshotBadge.classList.remove('hidden');
+                emailBox.className = "lg:col-span-7 bg-indigo-50/40 dark:bg-indigo-950/30 border-2 border-indigo-400 rounded-2xl p-5 flex flex-col justify-between transition-all";
+                emailSubject.textContent = "⚠️ Cierre Diario: Alerta caída -24% en Zona Norte (Análisis IA)";
+                modeTag.className = "px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold";
+                modeTag.textContent = "✨ Redactado por Agente IA";
+                emailBody.innerHTML = `
+                    <p>Buenos días equipo, adjunto cierre de ayer. <strong>Puntos clave detectados tras analizar el cuadro:</strong></p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-800 dark:text-slate-200">
+                        <li><strong>Foco de atención:</strong> Zona Norte cae un <strong>-24% (61.200 €)</strong>, arrastrando el margen global al 18,4% (2,6 puntos bajo objetivo).</li>
+                        <li><strong>Tracción positiva:</strong> Zona Centro compensa parcialmente creciendo un +8%.</li>
+                        <li><strong>Acción sugerida:</strong> Revisar roturas de stock o pedidos pendientes de facturar en delegación Norte hoy antes de las 11:00h.</li>
+                    </ul>
+                `;
+                impactLabel.textContent = "Nivel Director: Datos + Diagnóstico listo";
+            }
+        }
+
+        /**
+         * MÓDULO 05: Apilador Interactivo de Skills del Agente IA
+         */
+        const activeSkills = new Set(['vision', 'rpa']);
+
+        function toggleSkill(skillKey) {
+            if (activeSkills.has(skillKey)) {
+                if (activeSkills.size === 1) {
+                    showToast("Mantén al menos 1 Skill activa en el Agente");
+                    return;
+                }
+                activeSkills.delete(skillKey);
+            } else {
+                activeSkills.add(skillKey);
+            }
+
+            document.querySelectorAll('.skill-btn').forEach(btn => {
+                const key = btn.dataset.skill;
+                const badge = btn.querySelector('.skill-status');
+                if (activeSkills.has(key)) {
+                    btn.className = "skill-btn text-left p-4 rounded-2xl border-2 border-brand-600 bg-brand-50/70 dark:bg-indigo-950/50 transition cursor-pointer";
+                    badge.className = "skill-status text-[11px] font-bold px-2 py-0.5 rounded bg-brand-600 text-white";
+                    badge.textContent = "Activa";
+                } else {
+                    btn.className = "skill-btn text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-600 transition cursor-pointer";
+                    badge.className = "skill-status text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300";
+                    badge.textContent = "Añadir +";
+                }
+            });
+
+            const count = activeSkills.size;
+            const titleEl = document.getElementById('agent-title');
+            const descEl = document.getElementById('agent-desc');
+            const levelEl = document.getElementById('agent-level');
+            const costEl = document.getElementById('agent-cost');
+
+            if (count === 1) {
+                titleEl.textContent = `Especialista Único (1 Skill)`;
+                descEl.textContent = `Ejecuta una tarea puntual aislada, pero aún necesita que un humano mueva los datos de un programa a otro.`;
+                levelEl.textContent = `Básico (Herramienta Puntual)`;
+                levelEl.className = `font-bold text-slate-300`;
+                costEl.textContent = `~0,00 € - 0,01 €`;
+            } else if (count === 2) {
+                titleEl.textContent = `Analista Operativo Híbrido (2 Skills)`;
+                descEl.textContent = `Combina extracción o cálculo con criterio de IA para acelerar tareas repetitivas diarias sin errores de transcripción.`;
+                levelEl.textContent = `Medio (Asistente de Datos)`;
+                levelEl.className = `font-bold text-amber-400`;
+                costEl.textContent = `~0,01 € - 0,03 €`;
+            } else if (count === 3) {
+                titleEl.textContent = `Coordinador Autónomo de Procesos (3 Skills)`;
+                descEl.textContent = `Extrae datos, los cruza o analiza visualmente y prepara el entregable listo para revisión o envío.`;
+                levelEl.textContent = `Alto (Flujo Casi Completo)`;
+                levelEl.className = `font-bold text-sky-400`;
+                costEl.textContent = `~0,02 € - 0,04 €`;
+            } else {
+                titleEl.textContent = `Agente Ejecutivo End-to-End (4 Skills)`;
+                descEl.textContent = `Entra a la App, calcula en Excel, captura pantallazo del cuadro, redacta el análisis ejecutivo y escala por Teams si hay alertas.`;
+                levelEl.textContent = `Máximo (Autonomía Supervisada)`;
+                levelEl.className = `font-bold text-emerald-400`;
+                costEl.textContent = `~0,03 € - 0,05 €`;
+            }
+        }
+
+        // Inicializar componentes al cargar la página
+        window.addEventListener('DOMContentLoaded', () => {
+            updateThemeButtonUI();
+            selectElephant('facturas');
+            evaluateLicense();
+            setActiveNavUI(0);
+            initScrollSpy();
+        });
+    </script>
+</body>
+</html>
